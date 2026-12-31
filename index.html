@@ -1,0 +1,2531 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>SOUND LAB · 음악 편집 스튜디오</title>
+<style>
+  :root {
+    --bg: #0c0d11;
+    --surface: #15171f;
+    --surface-2: #1d202b;
+    --line: rgba(255, 255, 255, 0.08);
+    --line-strong: rgba(255, 255, 255, 0.16);
+    --text: #f3f4f8;
+    --muted: #9aa0b4;
+    --accent: #a78bfa;      /* lavender */
+    --accent-2: #38bdf8;    /* sky */
+    --accent-3: #f472b6;    /* rose */
+    --accent-4: #34d399;    /* mint */
+    --warn: #fbbf24;
+    --radius: 18px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input[type="text"], textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    background:
+      radial-gradient(900px 420px at 15% -10%, rgba(167,139,250,0.16), transparent 60%),
+      radial-gradient(800px 380px at 90% 0%, rgba(56,189,248,0.11), transparent 55%),
+      var(--bg);
+    padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  }
+
+  .app {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand-title {
+    font-family: "Barlow Condensed", "Pretendard", sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    margin: 0;
+  }
+  .brand-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn, label.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    text-decoration: none;
+  }
+  .btn:active, label.btn:active {
+    transform: scale(0.97);
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #8b5cf6, #6366f1);
+    border-color: rgba(255,255,255,0.2);
+    color: #fff;
+  }
+  .btn-accent {
+    background: rgba(52, 211, 153, 0.14);
+    border-color: rgba(52, 211, 153, 0.4);
+    color: #6ee7b7;
+  }
+  .btn-ab.active {
+    background: rgba(251, 191, 36, 0.18);
+    border-color: rgba(251, 191, 36, 0.6);
+    color: #fde68a;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  #audioFile {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0.001;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* Player Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px;
+    min-width: 0;
+  }
+
+  .wave-wrap {
+    position: relative;
+    width: 100%;
+    height: 108px;
+    background: #0d0f15;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: none;
+  }
+  canvas#waveCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .wave-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: var(--muted);
+    font-size: 13px;
+    pointer-events: none;
+    text-align: center;
+    padding: 10px;
+  }
+
+  .time-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin: 8px 2px 10px;
+  }
+
+  .transport {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .transport-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .play-btn {
+    width: 56px;
+    height: 48px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #0b0c10;
+    font-size: 20px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .play-btn:active { transform: scale(0.95); }
+
+  .chip-toggle {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .chip-toggle.active {
+    background: rgba(167, 139, 250, 0.18);
+    border-color: rgba(167, 139, 250, 0.65);
+    color: #ddd6fe;
+  }
+
+  .status-pill {
+    font-size: 12px;
+    color: var(--muted);
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Presets Strip */
+  .preset-strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px 0 4px;
+    scrollbar-width: none;
+    min-width: 0;
+  }
+  .preset-strip::-webkit-scrollbar { display: none; }
+  .preset-chip {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .preset-chip.active {
+    background: rgba(167, 139, 250, 0.22);
+    border-color: var(--accent);
+    color: #f5f3ff;
+  }
+  .preset-chip:active { transform: scale(0.96); }
+
+  /* Effects Grid */
+  .fx-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  @media (min-width: 760px) {
+    .fx-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (min-width: 1120px) {
+    .fx-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .fx-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .fx-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .fx-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .fx-reset {
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .fx-reset:active { transform: scale(0.96); }
+
+  /* Mode chips inside fx card */
+  .mode-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .mode-btn {
+    min-height: 40px;
+    padding: 0 11px;
+    border-radius: 10px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .mode-btn.active {
+    background: rgba(255,255,255,0.1);
+    border-color: var(--c, var(--accent));
+    color: #fff;
+  }
+
+  /* Slider Control */
+  .ctrl {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ctrl-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+  }
+  .ctrl-label { color: #d5d9e6; font-weight: 500; }
+  .ctrl-val {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12.5px;
+    color: var(--c, var(--accent));
+    font-weight: 600;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 28px;
+    background: transparent;
+    margin: 0;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 8px;
+    border-radius: 999px;
+    background: #232734;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--c, var(--accent));
+    border: 2px solid #0c0d11;
+    margin-top: -9px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.45);
+  }
+  input[type="range"]::-moz-range-track {
+    height: 8px;
+    border-radius: 999px;
+    background: #232734;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--c, var(--accent));
+    border: 2px solid #0c0d11;
+  }
+
+  .hint-line {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  
+  /* Automation overlay hint */
+  .wave-legend {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin: 6px 2px 2px;
+    flex-wrap: wrap;
+  }
+  .wave-mode-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .wave-mode-btn {
+    min-height: 36px;
+    padding: 0 11px;
+    border-radius: 10px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .wave-mode-btn.active {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: var(--accent-2);
+    color: #e0f2fe;
+  }
+
+  /* FX Pad Grid */
+  .fx-pad-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .fx-pad {
+    min-height: 58px;
+    border-radius: 13px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px;
+    transition: transform 0.06s ease, background 0.1s ease, border-color 0.1s ease;
+  }
+  .fx-pad small {
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .fx-pad.active, .fx-pad:active {
+    transform: scale(0.95);
+    background: rgba(251, 191, 36, 0.22);
+    border-color: var(--warn);
+    color: #fef3c7;
+  }
+  .fx-pad.active small { color: #fde68a; }
+  .ab-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: #232634;
+    color: #fff;
+    border: 1px solid var(--line-strong);
+    padding: 11px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 50;
+    max-width: calc(100vw - 32px);
+    text-align: center;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .meter-bar {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: #202430;
+    overflow: hidden;
+  }
+  .meter-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent-4), var(--warn), var(--accent-3));
+    transition: width 0.05s linear;
+  }
+
+  .footer-note {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    padding-top: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div>
+        <h1 class="brand-title">SOUND LAB</h1>
+        <div class="brand-sub" id="trackName">음원을 불러오거나 데모 트랙으로 바로 테스트해 보세요</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <input type="file" id="audioFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.ogg,.flac,.mp4,.mov">
+      <label class="btn btn-primary" for="audioFile">📂 노래 불러오기</label>
+      <input type="file" id="audioFile2" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.ogg,.flac,.mp4,.mov" style="position:absolute;width:1px;height:1px;opacity:0.001;pointer-events:none;">
+      <label class="btn" for="audioFile2" id="btnMergeLabel">➕ 이어붙이기</label>
+      <button class="btn" id="btnDemo" type="button">🎹 데모</button>
+      <button class="btn btn-ab" id="btnBypass" type="button">원본 비교</button>
+      <button class="btn btn-accent" id="btnExport" type="button" disabled>💾 WAV 저장</button>
+    </div>
+  </header>
+
+  <!-- Waveform & Transport -->
+  <section class="card">
+    <div class="wave-mode-row">
+      <button class="wave-mode-btn active" type="button" id="wModeSeek">▶ 탐색 모드</button>
+      <button class="wave-mode-btn" type="button" id="wModeVol">📈 구간 볼륨 점 찍기</button>
+      <button class="wave-mode-btn" type="button" id="btnSetA">A 지점</button>
+      <button class="wave-mode-btn" type="button" id="btnSetB">B 지점</button>
+      <button class="wave-mode-btn" type="button" id="btnABLoop">🔁 구간 반복</button>
+      <button class="wave-mode-btn" type="button" id="btnClearVol">볼륨점 지우기</button>
+    </div>
+    <div class="wave-wrap" id="waveWrap">
+      <canvas id="waveCanvas"></canvas>
+      <div class="wave-empty" id="waveEmpty">
+        <span>여기에 파형이 표시돼요</span>
+        <span>오른쪽 위 <b>파일 불러오기</b> 또는 <b>데모</b>를 눌러 보세요</span>
+      </div>
+    </div>
+    <div class="time-row">
+      <span id="curTime">00:00.0</span>
+      <span id="effInfo">1.00× · 원본 피치</span>
+      <span id="totTime">00:00.0</span>
+    </div>
+    <div class="meter-bar" style="margin-bottom:10px;"><div class="meter-fill" id="meterFill"></div></div>
+    <div class="transport">
+      <div class="transport-main">
+        <button class="btn" id="btnBack" type="button" style="min-width:48px;">-5s</button>
+        <button class="play-btn" id="btnPlay" type="button" aria-label="재생/일시정지">▶</button>
+        <button class="btn" id="btnFwd" type="button" style="min-width:48px;">+5s</button>
+        <button class="chip-toggle active" id="btnLoop" type="button">🔁 반복</button>
+      </div>
+      <div class="status-pill" id="statusText">대기 중</div>
+    </div>
+  </section>
+
+  <!-- Quick Presets -->
+  <div class="preset-strip" id="presetStrip" aria-label="빠른 프리셋"></div>
+
+  <!-- Effects Grid -->
+  <div class="fx-grid">
+    <!-- Speed & Pitch -->
+    <section class="fx-card" style="--c: var(--accent);">
+      <div class="fx-head">
+        <h2 class="fx-title">⚡ 속도 · 피치</h2>
+        <button class="fx-reset" type="button" data-reset="speed">초기화</button>
+      </div>
+      <div class="mode-row">
+        <button class="mode-btn active" type="button" id="modeLinked">테이프 연동 (자연스럽게)</button>
+        <button class="mode-btn" type="button" id="modeIndep">피치 독립 조절</button>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <span class="ctrl-label">재생 속도 (Slowed / Speed Up)</span>
+          <span class="ctrl-val" id="valSpeed">1.00×</span>
+        </div>
+        <input id="slSpeed" type="range" min="0.50" max="2.00" step="0.01" value="1.00">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <span class="ctrl-label">피치 이동 (반음 단위)</span>
+          <span class="ctrl-val" id="valPitch">0 반음</span>
+        </div>
+        <input id="slPitch" type="range" min="-12" max="12" step="0.5" value="0">
+      </div>
+      <div class="hint-line" id="pitchHint">테이프 연동 모드에서는 속도를 낮추면 목소리도 함께 낮고 몽환적으로 변해요.</div>
+    </section>
+
+    <!-- Reverb -->
+    <section class="fx-card" style="--c: var(--accent-2);">
+      <div class="fx-head">
+        <h2 class="fx-title">🌌 리버브</h2>
+        <button class="fx-reset" type="button" data-reset="reverb">초기화</button>
+      </div>
+      <div class="mode-row" id="reverbModes"></div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <span class="ctrl-label">리버브 양 (Mix)</span>
+          <span class="ctrl-val" id="valRevMix">0%</span>
+        </div>
+        <input id="slRevMix" type="range" min="0" max="100" step="1" value="0">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <span class="ctrl-label">잔향 길이 (Decay)</span>
+          <span class="ctrl-val" id="valRevDecay">2.6s</span>
+        </div>
+        <input id="slRevDecay" type="range" min="0.4" max="8.0" step="0.1" value="2.6">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <span class="ctrl-label">리버브 밝기 (Tone)</span>
+          <span class="ctrl-val" id="valRevTone">4800 Hz</span>
+        </div>
+        <input id="slRevTone" type="range" min="800" max="12000" step="100" value="4800">
+      </div>
+    </section>
+
+    <!-- Echo -->
+    <section class="fx-card" style="--c: var(--accent-3);">
+      <div class="fx-head">
+        <h2 class="fx-title">🔁 에코 (6가지 프리셋)</h2>
+        <button class="fx-reset" type="button" data-reset="echo">초기화</button>
+      </div>
+      <div class="mode-row" id="echoModes"></div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <span class="ctrl-label">에코 양 (Mix)</span>
+          <span class="ctrl-val" id="valEchoMix">0%</span>
+        </div>
+        <input id="slEchoMix" type="range" min="0" max="100" step="1" value="0">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <span class="ctrl-label">반사 간격 (Time)</span>
+          <span class="ctrl-val" id="valEchoTime">320 ms</span>
+        </div>
+        <input id="slEchoTime" type="range" min="60" max="1000" step="5" value="320">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <span class="ctrl-label">반복 깊이 (Feedback)</span>
+          <span class="ctrl-val" id="valEchoFb">38%</span>
+        </div>
+        <input id="slEchoFb" type="range" min="0" max="88" step="1" value="38">
+      </div>
+    </section>
+
+    <!-- Volume & EQ -->
+    <section class="fx-card" style="--c: var(--accent-4);">
+      <div class="fx-head">
+        <h2 class="fx-title">🔊 소리 크기 · EQ</h2>
+        <button class="fx-reset" type="button" data-reset="vol">초기화</button>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <span class="ctrl-label">전체 볼륨 (최대 200% · 클리핑 방지)</span>
+          <span class="ctrl-val" id="valVol">100%</span>
+        </div>
+        <input id="slVol" type="range" min="0" max="200" step="1" value="100">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <span class="ctrl-label">저음 부스트 (Bass)</span>
+          <span class="ctrl-val" id="valBass">0 dB</span>
+        </div>
+        <input id="slBass" type="range" min="-12" max="12" step="0.5" value="0">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <span class="ctrl-label">고음 선명도 (Treble)</span>
+          <span class="ctrl-val" id="valTreble">0 dB</span>
+        </div>
+        <input id="slTreble" type="range" min="-12" max="12" step="0.5" value="0">
+      </div>
+      <div class="hint-line">큰 소리로 올려도 자동 리미터가 거친 찢어짐을 줄여 줘요.</div>
+    </section>
+
+    <!-- FX: Stutter / Gate / Beat Repeat / Filter -->
+    <section class="fx-card" style="--c: var(--warn); grid-column: 1 / -1;">
+      <div class="fx-head">
+        <h2 class="fx-title">🎛 FX · 끊기는 느낌 & 부분 반복</h2>
+        <button class="fx-reset" type="button" data-reset="fx">FX 초기화</button>
+      </div>
+      <div class="fx-pad-grid">
+        <button class="fx-pad" type="button" id="padGate">✂️ 끊김<small>투-투-투 게이트</small></button>
+        <button class="fx-pad" type="button" id="padRepeat">🔁 부분 반복<small>찰나 루프 스터터</small></button>
+        <button class="fx-pad" type="button" id="padMuffle">🌊 물속에 잠김<small>먹먹+수중 울렁임</small></button>
+        <button class="fx-pad" type="button" id="padRadio">📻 라디오<small>옛날 전화/라디오</small></button>
+        <button class="fx-pad" type="button" id="padStop">🛑 테이프 스톱<small>멈추며 피치 하강</small></button>
+        <button class="fx-pad" type="button" id="padTremolo">〰️ 울렁임<small>트레몰로</small></button>
+        <button class="fx-pad" type="button" id="pad8D">🎧 8D 회전<small>좌우로 빙글빙글</small></button>
+        <button class="fx-pad" type="button" id="padLofi">📼 로파이<small>따뜻한 빈티지</small></button>
+        <button class="fx-pad" type="button" id="padDrive">🔥 펀치 드라이브<small>강렬한 왜곡</small></button>
+      </div>
+      <div class="fx-grid" style="margin-top:2px;">
+        <div class="ctrl">
+          <div class="ctrl-top">
+            <span class="ctrl-label">끊김 속도 (게이트 · 스터터)</span>
+            <span class="ctrl-val" id="valGateHz">8 Hz (1/8박 느낌)</span>
+          </div>
+          <input id="slGateHz" type="range" min="2" max="20" step="0.5" value="8">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top">
+            <span class="ctrl-label">끊김 강도 (깊이)</span>
+            <span class="ctrl-val" id="valGateDepth">85%</span>
+          </div>
+          <input id="slGateDepth" type="range" min="0" max="100" step="1" value="85">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top">
+            <span class="ctrl-label">부분 반복 길이 (Beat Repeat)</span>
+            <span class="ctrl-val" id="valRepMs">180 ms</span>
+          </div>
+          <input id="slRepMs" type="range" min="60" max="500" step="10" value="180">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top">
+            <span class="ctrl-label">물속 / 라디오 필터 컷</span>
+            <span class="ctrl-val" id="valFilterFreq">900 Hz</span>
+          </div>
+          <input id="slFilterFreq" type="range" min="200" max="3200" step="20" value="900">
+        </div>
+      </div>
+      <div class="hint-line">파형 위에서 <b>📈 구간 볼륨 점 찍기</b>를 누르면 원하는 부분만 크게(200%)·작게(0%) 곡선으로 조절할 수 있어요. <b>A 지점 → B 지점 → 🔁 구간 반복</b>으로 원하는 파트만 계속 반복 재생돼요!</div>
+    </section>
+
+    <!-- Built-in SFX Soundboard -->
+    <section class="fx-card" style="--c: #38bdf8; grid-column: 1 / -1;">
+      <div class="fx-head">
+        <h2 class="fx-title">🔊 효과음 패드 (노래 위에서 바로 재생)</h2>
+      </div>
+      <div class="fx-pad-grid">
+        <button class="fx-pad" type="button" data-sfx="riser">💨 라이저<small>올라가는 스윕</small></button>
+        <button class="fx-pad" type="button" data-sfx="drop">💥 베이스 드롭<small>묵직한 붐</small></button>
+        <button class="fx-pad" type="button" data-sfx="sparkle">✨ 반짝임<small>몽환 차임</small></button>
+        <button class="fx-pad" type="button" data-sfx="glitch">⚡ 글리치<small>디지털 스터터</small></button>
+        <button class="fx-pad" type="button" data-sfx="bubble">🫧 물방울<small>퐁당 수중음</small></button>
+        <button class="fx-pad" type="button" data-sfx="snap">👏 핑거 스냅<small>깔끔한 찰칵</small></button>
+      </div>
+      <div class="hint-line">노래가 재생 중일 때도 언제든 탭해서 효과음을 얹을 수 있어요. 효과음도 현재 리버브·에코와 같이 자연스럽게 섞여요!</div>
+    </section>
+  </div>
+
+  <div class="footer-note">설정은 자동 저장돼요 · WAV 저장은 현재 모든 효과를 입힌 파일을 그대로 내려받아요</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const STORAGE_KEY = "sound_lab_state_v1";
+
+  const REVERB_MODES = [
+    { id: "room", name: "룸", decay: 1.1, tone: 6200 },
+    { id: "hall", name: "홀", decay: 2.8, tone: 4600 },
+    { id: "cathedral", name: "대성당", decay: 5.4, tone: 3200 },
+    { id: "dream", name: "몽환", decay: 6.5, tone: 2400 }
+  ];
+
+  const ECHO_MODES = [
+    { id: "off", name: "끄기", mix: 0, time: 300, fb: 0, stereo: false, tone: 5000 },
+    { id: "slap", name: "슬랩백", mix: 34, time: 110, fb: 18, stereo: false, tone: 5500 },
+    { id: "classic", name: "클래식", mix: 38, time: 340, fb: 44, stereo: false, tone: 3800 },
+    { id: "pingpong", name: "핑퐁", mix: 45, time: 290, fb: 52, stereo: true, tone: 4400 },
+    { id: "cave", name: "동굴", mix: 58, time: 520, fb: 68, stereo: true, tone: 1700 },
+    { id: "dream", name: "드림 확산", mix: 52, time: 430, fb: 62, stereo: true, tone: 2600 }
+  ];
+
+  const QUICK_PRESETS = [
+    { id: "clean", label: "원본", patch: { speed: 1.00, pitch: 0, pitchMode: "linked", revMode: "hall", revMix: 0, revDecay: 2.6, revTone: 4800, echoMode: "off", echoMix: 0, echoTime: 320, echoFb: 38, vol: 100, bass: 0, treble: 0 } },
+    { id: "slowed", label: "Slowed + Reverb", patch: { speed: 0.84, pitch: 0, pitchMode: "linked", revMode: "hall", revMix: 46, revDecay: 3.4, revTone: 3800, echoMode: "off", echoMix: 0, bass: 3.5, treble: -1 } },
+    { id: "ultra", label: "Ultra Slowed", patch: { speed: 0.70, pitch: 0, pitchMode: "linked", revMode: "cathedral", revMix: 62, revDecay: 5.6, revTone: 2600, echoMode: "dream", echoMix: 28, echoTime: 460, echoFb: 52, bass: 5, treble: -2.5 } },
+    { id: "speedup", label: "Speed Up", patch: { speed: 1.25, pitch: 0, pitchMode: "linked", revMode: "room", revMix: 16, revDecay: 1.2, revTone: 7000, echoMode: "off", echoMix: 0, bass: 1, treble: 2 } },
+    { id: "nightcore", label: "Nightcore", patch: { speed: 1.38, pitch: 0, pitchMode: "linked", revMode: "hall", revMix: 26, revDecay: 2.0, revTone: 6500, echoMode: "slap", echoMix: 18, echoTime: 120, echoFb: 22, bass: 2, treble: 3.5 } },
+    { id: "dreamy", label: "몽환 에코", patch: { speed: 0.90, pitch: 0, pitchMode: "linked", revMode: "dream", revMix: 55, revDecay: 6.2, revTone: 2500, echoMode: "pingpong", echoMix: 42, echoTime: 340, echoFb: 56, bass: 2.5, treble: -1 } },
+    { id: "deep", label: "딥 보이스 (-5)", patch: { speed: 1.00, pitch: -5, pitchMode: "indep", revMode: "room", revMix: 20, revDecay: 1.6, revTone: 3800, echoMode: "off", echoMix: 0, bass: 3, treble: -1.5 } },
+    { id: "chip", label: "하이 피치 (+5)", patch: { speed: 1.00, pitch: 5, pitchMode: "indep", revMode: "room", revMix: 14, revDecay: 1.1, revTone: 7200, echoMode: "off", echoMix: 0, bass: -1, treble: 2 } }
+  ];
+
+  const DEFAULT_STATE = {
+    speed: 1.00,
+    pitch: 0,
+    pitchMode: "linked", // "linked" | "indep"
+    revMode: "hall",
+    revMix: 0,
+    revDecay: 2.6,
+    revTone: 4800,
+    echoMode: "off",
+    echoMix: 0,
+    echoTime: 320,
+    echoFb: 38,
+    vol: 100,
+    bass: 0,
+    treble: 0,
+    loop: true,
+    activePreset: "clean"
+  };
+
+  let state = loadState();
+  let bypass = false;
+
+  // Audio state
+  let audioCtx = null;
+  let audioBuffer = null;
+  let fileNameBase = "sound_lab_track";
+  let sourceNode = null;
+  let isPlaying = false;
+  let playAnchorCtxTime = 0;   // audioCtx.currentTime at play start
+  let playAnchorOffset = 0;    // buffer seconds at play start
+  let pausedOffset = 0;        // buffer seconds when paused
+  let rafId = 0;
+
+  // Live nodes
+  let nodes = null;
+  let impulseCache = new Map();
+  let lastImpulseKey = "";
+
+  // DOM helpers
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    audioFile: $("audioFile"),
+    trackName: $("trackName"),
+    btnDemo: $("btnDemo"),
+    btnBypass: $("btnBypass"),
+    btnExport: $("btnExport"),
+    btnPlay: $("btnPlay"),
+    btnBack: $("btnBack"),
+    btnFwd: $("btnFwd"),
+    btnLoop: $("btnLoop"),
+    waveWrap: $("waveWrap"),
+    waveCanvas: $("waveCanvas"),
+    waveEmpty: $("waveEmpty"),
+    curTime: $("curTime"),
+    totTime: $("totTime"),
+    effInfo: $("effInfo"),
+    statusText: $("statusText"),
+    meterFill: $("meterFill"),
+    presetStrip: $("presetStrip"),
+    reverbModes: $("reverbModes"),
+    echoModes: $("echoModes"),
+    modeLinked: $("modeLinked"),
+    modeIndep: $("modeIndep"),
+    pitchHint: $("pitchHint"),
+    slSpeed: $("slSpeed"),
+    slPitch: $("slPitch"),
+    slRevMix: $("slRevMix"),
+    slRevDecay: $("slRevDecay"),
+    slRevTone: $("slRevTone"),
+    slEchoMix: $("slEchoMix"),
+    slEchoTime: $("slEchoTime"),
+    slEchoFb: $("slEchoFb"),
+    slVol: $("slVol"),
+    slBass: $("slBass"),
+    slTreble: $("slTreble"),
+    valSpeed: $("valSpeed"),
+    valPitch: $("valPitch"),
+    valRevMix: $("valRevMix"),
+    valRevDecay: $("valRevDecay"),
+    valRevTone: $("valRevTone"),
+    valEchoMix: $("valEchoMix"),
+    valEchoTime: $("valEchoTime"),
+    valEchoFb: $("valEchoFb"),
+    valVol: $("valVol"),
+    valBass: $("valBass"),
+    valTreble: $("valTreble"),
+    toast: $("toast")
+  };
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return { ...DEFAULT_STATE, ...JSON.parse(raw) };
+    } catch (_) {}
+    return { ...DEFAULT_STATE };
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+  }
+
+  let toastTimer = 0;
+  function showToast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2400);
+  }
+
+  function fmtTime(sec) {
+    if (!isFinite(sec) || sec < 0) sec = 0;
+    const m = Math.floor(sec / 60);
+    const s = sec - m * 60;
+    return String(m).padStart(2, "0") + ":" + s.toFixed(1).padStart(4, "0");
+  }
+
+  function ensureCtx() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) {
+      showToast("이 기기에서는 오디오 편집 기능을 지원하지 않아요.");
+      return null;
+    }
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  // Generate stereo impulse response for reverb
+  function getImpulse(ctx, modeId, decay, tone) {
+    const qDecay = Math.round(decay * 5) / 5;
+    const qTone = Math.round(tone / 200) * 200;
+    const key = `${ctx.sampleRate}_${modeId}_${qDecay}_${qTone}`;
+    if (ctx === audioCtx && impulseCache.has(key)) return impulseCache.get(key);
+
+    const sr = ctx.sampleRate;
+    const len = Math.max(1, Math.floor(sr * Math.min(8.5, Math.max(0.4, qDecay))));
+    const buf = ctx.createBuffer(2, len, sr);
+    const curve = modeId === "dream" ? 1.8 : modeId === "cathedral" ? 2.4 : modeId === "hall" ? 2.9 : 3.6;
+    const preDelay = modeId === "cathedral" ? 0.035 : modeId === "hall" ? 0.022 : modeId === "dream" ? 0.045 : 0.008;
+    const preSamples = Math.floor(sr * preDelay);
+
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buf.getChannelData(ch);
+      let lp = 0;
+      const alpha = Math.min(0.95, Math.max(0.05, qTone / (sr * 0.5)));
+      for (let i = 0; i < len; i++) {
+        if (i < preSamples) {
+          data[i] = 0;
+          continue;
+        }
+        const t = (i - preSamples) / (len - preSamples);
+        const env = Math.pow(1 - t, curve);
+        const noise = Math.random() * 2 - 1;
+        lp = lp + alpha * (noise - lp);
+        // subtle early reflections
+        let early = 0;
+        if (i === preSamples + Math.floor(sr * (0.012 + ch * 0.004))) early = 0.5;
+        if (i === preSamples + Math.floor(sr * (0.029 - ch * 0.005))) early = 0.3;
+        data[i] = (lp * 0.9 + noise * 0.1) * env + early;
+      }
+    }
+    if (ctx === audioCtx) {
+      if (impulseCache.size > 16) impulseCache.clear();
+      impulseCache.set(key, buf);
+    }
+    return buf;
+  }
+
+  // Dual-delay granular pitch shifter (works in real-time AND OfflineAudioContext!)
+  function createPitchShifter(ctx, semitones) {
+    const input = ctx.createGain();
+    const output = ctx.createGain();
+    const directGain = ctx.createGain();
+    const wetGain = ctx.createGain();
+
+    const bufTime = 0.12;
+    const fadeLen = 0.050;
+    const delayA = ctx.createDelay(0.5);
+    const delayB = ctx.createDelay(0.5);
+    const gainA = ctx.createGain();
+    const gainB = ctx.createGain();
+
+    const modGainA = ctx.createGain();
+    const modGainB = ctx.createGain();
+    const phaseBufLen = Math.floor(ctx.sampleRate * 1.0);
+
+    // Sawtooth waves for delay time ramping (0 -> 1)
+    const sawA = ctx.createBuffer(1, phaseBufLen, ctx.sampleRate);
+    const sawB = ctx.createBuffer(1, phaseBufLen, ctx.sampleRate);
+    // Hann-like crossfade windows
+    const winA = ctx.createBuffer(1, phaseBufLen, ctx.sampleRate);
+    const winB = ctx.createBuffer(1, phaseBufLen, ctx.sampleRate);
+
+    const sa = sawA.getChannelData(0);
+    const sb = sawB.getChannelData(0);
+    const wa = winA.getChannelData(0);
+    const wb = winB.getChannelData(0);
+
+    for (let i = 0; i < phaseBufLen; i++) {
+      const pA = i / phaseBufLen;
+      const pB = (pA + 0.5) % 1;
+      sa[i] = pA;
+      sb[i] = pB;
+      wa[i] = 0.5 * (1 - Math.cos(2 * Math.PI * pA));
+      wb[i] = 0.5 * (1 - Math.cos(2 * Math.PI * pB));
+    }
+
+    const srcSawA = ctx.createBufferSource(); srcSawA.buffer = sawA; srcSawA.loop = true;
+    const srcSawB = ctx.createBufferSource(); srcSawB.buffer = sawB; srcSawB.loop = true;
+    const srcWinA = ctx.createBufferSource(); srcWinA.buffer = winA; srcWinA.loop = true;
+    const srcWinB = ctx.createBufferSource(); srcWinB.buffer = winB; srcWinB.loop = true;
+
+    delayA.delayTime.value = 0.01;
+    delayB.delayTime.value = 0.01;
+    gainA.gain.value = 0;
+    gainB.gain.value = 0;
+
+    srcSawA.connect(modGainA); modGainA.connect(delayA.delayTime);
+    srcSawB.connect(modGainB); modGainB.connect(delayB.delayTime);
+    srcWinA.connect(gainA.gain);
+    srcWinB.connect(gainB.gain);
+
+    input.connect(directGain);
+    directGain.connect(output);
+
+    input.connect(delayA); delayA.connect(gainA); gainA.connect(wetGain);
+    input.connect(delayB); delayB.connect(gainB); gainB.connect(wetGain);
+    wetGain.connect(output);
+
+    srcSawA.start(); srcSawB.start();
+    srcWinA.start(); srcWinB.start();
+
+    function setPitch(semi, active) {
+      const useWet = active && Math.abs(semi) >= 0.05;
+      if (!useWet) {
+        directGain.gain.setTargetAtTime(1, ctx.currentTime, 0.015);
+        wetGain.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
+        return;
+      }
+      directGain.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
+      wetGain.gain.setTargetAtTime(1, ctx.currentTime, 0.015);
+
+      const ratio = Math.pow(2, semi / 12);
+      const speedDiff = 1 - ratio; // positive shifts down, negative shifts up
+      const rate = Math.max(0.1, Math.abs(speedDiff) / fadeLen);
+      const depth = speedDiff >= 0 ? fadeLen : -fadeLen;
+      const baseDelay = speedDiff >= 0 ? 0.01 : fadeLen + 0.01;
+
+      delayA.delayTime.setValueAtTime(baseDelay, ctx.currentTime);
+      delayB.delayTime.setValueAtTime(baseDelay, ctx.currentTime);
+      modGainA.gain.setValueAtTime(depth, ctx.currentTime);
+      modGainB.gain.setValueAtTime(depth, ctx.currentTime);
+
+      srcSawA.playbackRate.setValueAtTime(rate, ctx.currentTime);
+      srcSawB.playbackRate.setValueAtTime(rate, ctx.currentTime);
+      srcWinA.playbackRate.setValueAtTime(rate, ctx.currentTime);
+      srcWinB.playbackRate.setValueAtTime(rate, ctx.currentTime);
+    }
+
+    setPitch(semitones, Math.abs(semitones) >= 0.05);
+
+    return {
+      input,
+      output,
+      setPitch,
+      stop() {
+        try { srcSawA.stop(); srcSawB.stop(); srcWinA.stop(); srcWinB.stop(); } catch (_) {}
+      }
+    };
+  }
+
+  // Build full DSP graph (shared by live playback and offline WAV export!)
+  function buildGraph(ctx, s, isBypass) {
+    const input = ctx.createGain();
+
+    // Pitch shifter (used in indep mode)
+    const activeIndep = !isBypass && s.pitchMode === "indep" && Math.abs(s.pitch) >= 0.05;
+    const shifter = createPitchShifter(ctx, activeIndep ? s.pitch : 0);
+    shifter.setPitch(s.pitch, activeIndep);
+
+    // EQ
+    const bass = ctx.createBiquadFilter();
+    bass.type = "lowshelf";
+    bass.frequency.value = 180;
+    bass.gain.value = isBypass ? 0 : s.bass;
+
+    const treble = ctx.createBiquadFilter();
+    treble.type = "highshelf";
+    treble.frequency.value = 4200;
+    treble.gain.value = isBypass ? 0 : s.treble;
+
+    // Dry / Reverb
+    const dryGain = ctx.createGain();
+    const revWet = ctx.createGain();
+    const revTone = ctx.createBiquadFilter();
+    revTone.type = "lowpass";
+    revTone.frequency.value = s.revTone;
+    const convolver = ctx.createConvolver();
+    convolver.buffer = getImpulse(ctx, s.revMode, s.revDecay, s.revTone);
+
+    const revAmt = isBypass ? 0 : s.revMix / 100;
+    dryGain.gain.value = 1 - revAmt * 0.35;
+    revWet.gain.value = revAmt * 0.95;
+
+    // Echo (mono or stereo ping-pong!)
+    const echoIn = ctx.createGain();
+    const echoTone = ctx.createBiquadFilter();
+    echoTone.type = "lowpass";
+    const echoDef = ECHO_MODES.find((m) => m.id === s.echoMode) || ECHO_MODES[0];
+    echoTone.frequency.value = echoDef.tone || 4000;
+
+    const delayL = ctx.createDelay(1.5);
+    const delayR = ctx.createDelay(1.5);
+    const fbL = ctx.createGain();
+    const fbR = ctx.createGain();
+    const panL = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+    const panR = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+    if (panL.pan) panL.pan.value = echoDef.stereo ? -0.82 : 0;
+    if (panR.pan) panR.pan.value = echoDef.stereo ? 0.82 : 0;
+    const echoWet = ctx.createGain();
+
+    const echoActive = !isBypass && s.echoMode !== "off" && s.echoMix > 0;
+    const delaySec = Math.max(0.05, Math.min(1.0, s.echoTime / 1000));
+    delayL.delayTime.value = delaySec;
+    delayR.delayTime.value = echoDef.stereo ? delaySec : delaySec;
+    const fbVal = echoActive ? Math.min(0.88, s.echoFb / 100) : 0;
+    fbL.gain.value = fbVal;
+    fbR.gain.value = echoDef.stereo ? fbVal : 0;
+    echoWet.gain.value = echoActive ? (s.echoMix / 100) * 0.88 : 0;
+
+    // Echo routing
+    echoIn.connect(echoTone);
+    echoTone.connect(delayL);
+    delayL.connect(fbL);
+    if (echoDef.stereo) {
+      fbL.connect(delayR);
+      delayR.connect(fbR);
+      fbR.connect(delayL);
+      delayL.connect(panL); panL.connect(echoWet);
+      delayR.connect(panR); panR.connect(echoWet);
+    } else {
+      fbL.connect(delayL);
+      delayL.connect(echoWet);
+    }
+
+    // Master Volume + Limiter
+    const masterGain = ctx.createGain();
+    masterGain.gain.value = isBypass ? 1 : (s.vol / 100);
+
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -1.5;
+    limiter.knee.value = 8;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.14;
+
+    const analyser = ctx.createAnalyser ? ctx.createAnalyser() : null;
+    if (analyser) analyser.fftSize = 256;
+
+    // Wire main chain
+    input.connect(shifter.input);
+    shifter.output.connect(bass);
+    bass.connect(treble);
+
+    treble.connect(dryGain);
+    treble.connect(convolver);
+    convolver.connect(revTone);
+    revTone.connect(revWet);
+
+    treble.connect(echoIn);
+
+    dryGain.connect(masterGain);
+    revWet.connect(masterGain);
+    echoWet.connect(masterGain);
+
+    masterGain.connect(limiter);
+    if (analyser) {
+      limiter.connect(analyser);
+      analyser.connect(ctx.destination);
+    } else {
+      limiter.connect(ctx.destination);
+    }
+
+    return {
+      input, shifter, bass, treble, dryGain, revWet, revTone, convolver,
+      echoTone, delayL, delayR, fbL, fbR, panL, panR, echoWet,
+      masterGain, limiter, analyser,
+      currentStereo: !!echoDef.stereo,
+      dispose() {
+        shifter.stop();
+        try {
+          input.disconnect();
+          masterGain.disconnect();
+          limiter.disconnect();
+          if (analyser) analyser.disconnect();
+        } catch (_) {}
+      }
+    };
+  }
+
+  function applyLiveParams(rebuildEchoRouting = false) {
+    if (!nodes || !audioCtx) return;
+    const echoDef = ECHO_MODES.find((m) => m.id === state.echoMode) || ECHO_MODES[0];
+
+    if (rebuildEchoRouting || !!echoDef.stereo !== nodes.currentStereo) {
+      // Rebuild cleanly when switching between mono and stereo ping-pong echo
+      if (isPlaying) {
+        const cur = getCurrentBufferPos();
+        stopPlayback(false);
+        pausedOffset = cur;
+        startPlayback(cur);
+      } else {
+        nodes.dispose();
+        nodes = buildGraph(audioCtx, state, bypass);
+      }
+      return;
+    }
+
+    const t = audioCtx.currentTime;
+    const activeIndep = !bypass && state.pitchMode === "indep" && Math.abs(state.pitch) >= 0.05;
+    nodes.shifter.setPitch(state.pitch, activeIndep);
+
+    nodes.bass.gain.setTargetAtTime(bypass ? 0 : state.bass, t, 0.02);
+    nodes.treble.gain.setTargetAtTime(bypass ? 0 : state.treble, t, 0.02);
+
+    const revAmt = bypass ? 0 : state.revMix / 100;
+    nodes.dryGain.gain.setTargetAtTime(1 - revAmt * 0.35, t, 0.02);
+    nodes.revWet.gain.setTargetAtTime(revAmt * 0.95, t, 0.02);
+    nodes.revTone.frequency.setTargetAtTime(state.revTone, t, 0.03);
+
+    const impKey = `${state.revMode}_${Math.round(state.revDecay * 5) / 5}_${Math.round(state.revTone / 200) * 200}`;
+    if (impKey !== lastImpulseKey) {
+      lastImpulseKey = impKey;
+      try { nodes.convolver.buffer = getImpulse(audioCtx, state.revMode, state.revDecay, state.revTone); } catch (_) {}
+    }
+
+    const echoActive = !bypass && state.echoMode !== "off" && state.echoMix > 0;
+    const delaySec = Math.max(0.05, Math.min(1.0, state.echoTime / 1000));
+    nodes.echoTone.frequency.setTargetAtTime(echoDef.tone || 4000, t, 0.03);
+    nodes.delayL.delayTime.setTargetAtTime(delaySec, t, 0.03);
+    nodes.delayR.delayTime.setTargetAtTime(delaySec, t, 0.03);
+    const fbVal = echoActive ? Math.min(0.88, state.echoFb / 100) : 0;
+    nodes.fbL.gain.setTargetAtTime(fbVal, t, 0.02);
+    nodes.fbR.gain.setTargetAtTime(echoDef.stereo ? fbVal : 0, t, 0.02);
+    nodes.echoWet.gain.setTargetAtTime(echoActive ? (state.echoMix / 100) * 0.88 : 0, t, 0.02);
+
+    nodes.masterGain.gain.setTargetAtTime(bypass ? 1 : (state.vol / 100), t, 0.02);
+
+    // Update playback rate if playing
+    if (sourceNode && isPlaying) {
+      const targetRate = getEffectivePlaybackRate();
+      const pos = getCurrentBufferPos();
+      playAnchorOffset = pos;
+      playAnchorCtxTime = t;
+      sourceNode.playbackRate.setValueAtTime(targetRate, t);
+    }
+  }
+
+  function getEffectivePlaybackRate() {
+    if (bypass) return 1.0;
+    if (state.pitchMode === "linked") {
+      return Math.max(0.35, Math.min(2.6, state.speed * Math.pow(2, state.pitch / 12)));
+    }
+    return state.speed;
+  }
+
+  function getCurrentBufferPos() {
+    if (!audioBuffer) return 0;
+    if (!isPlaying || !audioCtx) return Math.min(audioBuffer.duration, Math.max(0, pausedOffset));
+    const rate = getEffectivePlaybackRate();
+    let pos = playAnchorOffset + (audioCtx.currentTime - playAnchorCtxTime) * rate;
+    if (state.loop && audioBuffer.duration > 0) {
+      pos = pos % audioBuffer.duration;
+    } else {
+      pos = Math.min(audioBuffer.duration, pos);
+    }
+    return Math.max(0, pos);
+  }
+
+  function startPlayback(offsetSec) {
+    if (!audioBuffer) {
+      showToast("먼저 파일 불러오기 또는 데모를 눌러 주세요!");
+      return;
+    }
+    const ctx = ensureCtx();
+    if (!ctx) return;
+
+    stopPlayback(false);
+
+    if (nodes) nodes.dispose();
+    nodes = buildGraph(ctx, state, bypass);
+    lastImpulseKey = `${state.revMode}_${Math.round(state.revDecay * 5) / 5}_${Math.round(state.revTone / 200) * 200}`;
+
+    const src = ctx.createBufferSource();
+    src.buffer = audioBuffer;
+    src.loop = state.loop;
+    const rate = getEffectivePlaybackRate();
+    src.playbackRate.value = rate;
+    src.connect(nodes.input);
+
+    const startPos = Math.max(0, Math.min(audioBuffer.duration - 0.01, offsetSec || 0));
+    playAnchorOffset = startPos;
+    playAnchorCtxTime = ctx.currentTime;
+    pausedOffset = startPos;
+
+    src.onended = () => {
+      if (sourceNode === src && !state.loop) {
+        isPlaying = false;
+        pausedOffset = 0;
+        el.btnPlay.textContent = "▶";
+        el.statusText.textContent = "재생 완료";
+        cancelAnimationFrame(rafId);
+        drawWave(0);
+        el.curTime.textContent = fmtTime(0);
+        el.meterFill.style.width = "0%";
+      }
+    };
+
+    src.start(0, startPos);
+    sourceNode = src;
+    isPlaying = true;
+    el.btnPlay.textContent = "⏸";
+    el.statusText.textContent = bypass ? "원본 비교 재생 중" : "효과 적용 재생 중";
+    tick();
+  }
+
+  function stopPlayback(savePos = true) {
+    if (savePos && isPlaying) pausedOffset = getCurrentBufferPos();
+    if (sourceNode) {
+      try { sourceNode.onended = null; sourceNode.stop(); sourceNode.disconnect(); } catch (_) {}
+      sourceNode = null;
+    }
+    isPlaying = false;
+    el.btnPlay.textContent = "▶";
+    cancelAnimationFrame(rafId);
+    el.meterFill.style.width = "0%";
+  }
+
+  const meterData = new Uint8Array(128);
+  function tick() {
+    if (!isPlaying || !audioBuffer) return;
+    const pos = getCurrentBufferPos();
+    el.curTime.textContent = fmtTime(pos);
+    drawWave(pos / audioBuffer.duration);
+
+    if (nodes && nodes.analyser) {
+      nodes.analyser.getByteTimeDomainData(meterData);
+      let peak = 0;
+      for (let i = 0; i < meterData.length; i++) {
+        const v = Math.abs(meterData[i] - 128) / 128;
+        if (v > peak) peak = v;
+      }
+      el.meterFill.style.width = Math.min(100, Math.round(peak * 145)) + "%";
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  // Waveform drawing
+  let wavePeaks = [];
+  function computePeaks(buffer, bins = 180) {
+    const ch0 = buffer.getChannelData(0);
+    const ch1 = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : ch0;
+    const block = Math.max(1, Math.floor(ch0.length / bins));
+    const peaks = new Array(bins);
+    for (let i = 0; i < bins; i++) {
+      let max = 0;
+      const start = i * block;
+      const end = Math.min(ch0.length, start + block);
+      const step = Math.max(1, Math.floor((end - start) / 64));
+      for (let j = start; j < end; j += step) {
+        const v = Math.max(Math.abs(ch0[j]), Math.abs(ch1[j]));
+        if (v > max) max = v;
+      }
+      peaks[i] = max;
+    }
+    return peaks;
+  }
+
+  function drawWave(progress = 0) {
+    const canvas = el.waveCanvas;
+    const rect = el.waveWrap.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(100, Math.floor(rect.width));
+    const h = Math.max(60, Math.floor(rect.height));
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    if (!wavePeaks.length) return;
+    el.waveEmpty.style.display = "none";
+
+    const barW = w / wavePeaks.length;
+    const mid = h / 2;
+    for (let i = 0; i < wavePeaks.length; i++) {
+      const p = wavePeaks[i];
+      const bh = Math.max(4, p * (h * 0.84));
+      const x = i * barW;
+      const passed = (i / wavePeaks.length) <= progress;
+      ctx.fillStyle = passed ? "#a78bfa" : "rgba(255,255,255,0.2)";
+      ctx.fillRect(x + 1, mid - bh / 2, Math.max(1.5, barW - 2), bh);
+    }
+
+    // Playhead
+    const px = Math.max(1, Math.min(w - 1, progress * w));
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(px - 1, 0, 2, h);
+  }
+
+  // Load user file
+  el.audioFile.addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const ctx = ensureCtx();
+    if (!ctx) return;
+
+    stopPlayback(false);
+    el.statusText.textContent = "음원 분석 중…";
+    try {
+      const buf = await file.arrayBuffer();
+      const decoded = await ctx.decodeAudioData(buf.slice(0));
+      audioBuffer = decoded;
+      fileNameBase = file.name.replace(/\.[^.]+$/, "") || "edited_track";
+      wavePeaks = computePeaks(audioBuffer, 180);
+      pausedOffset = 0;
+      el.trackName.textContent = file.name;
+      el.totTime.textContent = fmtTime(audioBuffer.duration);
+      el.curTime.textContent = fmtTime(0);
+      el.btnExport.disabled = false;
+      el.statusText.textContent = "준비 완료 · 재생 버튼을 눌러 보세요";
+      drawWave(0);
+      showToast("음원 불러오기 완료!");
+    } catch (err) {
+      console.error(err);
+      el.statusText.textContent = "이 파일은 읽지 못했어요";
+      showToast("MP3·M4A·WAV 또는 영상 파일을 선택해 주세요.");
+    } finally {
+      el.audioFile.value = "";
+    }
+  });
+
+  // Built-in dreamy synth demo track (so effects can be tested immediately!)
+  el.btnDemo.addEventListener("click", () => {
+    const ctx = ensureCtx();
+    if (!ctx) return;
+    stopPlayback(false);
+
+    const sr = ctx.sampleRate;
+    const dur = 12;
+    const len = sr * dur;
+    const buf = ctx.createBuffer(2, len, sr);
+    const L = buf.getChannelData(0);
+    const R = buf.getChannelData(1);
+
+    const chords = [
+      [261.63, 329.63, 392.00, 493.88], // Cmaj7
+      [220.00, 261.63, 329.63, 392.00], // Am7
+      [174.61, 220.00, 261.63, 329.63], // Fmaj7
+      [196.00, 246.94, 293.66, 392.00]  // G
+    ];
+    const arp = [523.25, 659.25, 783.99, 659.25, 493.88, 587.33, 659.25, 392.00];
+
+    for (let i = 0; i < len; i++) {
+      const t = i / sr;
+      const bar = Math.floor(t / 3) % chords.length;
+      const beatT = t % 3;
+      const padEnv = Math.sin(Math.min(1, beatT / 0.25) * Math.PI * 0.5) * Math.pow(Math.max(0, 1 - beatT / 3.1), 0.7);
+      const chord = chords[bar];
+      let sL = 0, sR = 0;
+      for (let c = 0; c < chord.length; c++) {
+        const f = chord[c];
+        const v = Math.sin(2 * Math.PI * f * t) * 0.10 + Math.sin(2 * Math.PI * f * 2 * t) * 0.02;
+        sL += v * (c % 2 === 0 ? 1 : 0.7);
+        sR += v * (c % 2 === 1 ? 1 : 0.7);
+      }
+      // Kick pulse every 0.75s
+      const kt = t % 0.75;
+      const kickEnv = Math.exp(-kt * 14);
+      const kick = Math.sin(2 * Math.PI * (52 + 75 * Math.exp(-kt * 25)) * kt) * kickEnv * 0.28;
+      // Soft pluck melody every 0.375s
+      const stepIdx = Math.floor(t / 0.375) % arp.length;
+      const pt = t % 0.375;
+      const pluck = Math.sin(2 * Math.PI * arp[stepIdx] * t) * Math.exp(-pt * 8.5) * 0.16;
+
+      L[i] = Math.max(-0.95, Math.min(0.95, sL * padEnv + kick + pluck * 0.9));
+      R[i] = Math.max(-0.95, Math.min(0.95, sR * padEnv + kick + pluck * 1.05));
+    }
+
+    audioBuffer = buf;
+    fileNameBase = "sound_lab_demo";
+    wavePeaks = computePeaks(audioBuffer, 180);
+    pausedOffset = 0;
+    el.trackName.textContent = "데모 트랙 (12초 신스 루프)";
+    el.totTime.textContent = fmtTime(audioBuffer.duration);
+    el.curTime.textContent = fmtTime(0);
+    el.btnExport.disabled = false;
+    drawWave(0);
+    startPlayback(0);
+    showToast("데모 트랙 재생 중! 슬라이더를 움직여 보세요");
+  });
+
+  // Transport controls
+  el.btnPlay.addEventListener("click", () => {
+    if (!audioBuffer) {
+      el.btnDemo.click();
+      return;
+    }
+    if (isPlaying) {
+      stopPlayback(true);
+      el.statusText.textContent = "일시정지됨";
+    } else {
+      startPlayback(pausedOffset);
+    }
+  });
+
+  el.btnBack.addEventListener("click", () => {
+    if (!audioBuffer) return;
+    const next = Math.max(0, getCurrentBufferPos() - 5);
+    if (isPlaying) startPlayback(next);
+    else {
+      pausedOffset = next;
+      el.curTime.textContent = fmtTime(next);
+      drawWave(next / audioBuffer.duration);
+    }
+  });
+
+  el.btnFwd.addEventListener("click", () => {
+    if (!audioBuffer) return;
+    const next = Math.min(audioBuffer.duration - 0.05, getCurrentBufferPos() + 5);
+    if (isPlaying) startPlayback(next);
+    else {
+      pausedOffset = next;
+      el.curTime.textContent = fmtTime(next);
+      drawWave(next / audioBuffer.duration);
+    }
+  });
+
+  el.btnLoop.addEventListener("click", () => {
+    state.loop = !state.loop;
+    el.btnLoop.classList.toggle("active", state.loop);
+    if (sourceNode) sourceNode.loop = state.loop;
+    saveState();
+  });
+
+  el.btnBypass.addEventListener("click", () => {
+    bypass = !bypass;
+    el.btnBypass.classList.toggle("active", bypass);
+    el.btnBypass.textContent = bypass ? "원본 비교 중" : "원본 비교";
+    el.statusText.textContent = bypass ? "원본 소리로 비교 중" : (isPlaying ? "효과 적용 재생 중" : "대기 중");
+    applyLiveParams(false);
+    updateReadouts();
+  });
+
+  // Seek on waveform
+  let seeking = false;
+  function seekAtClientX(clientX) {
+    if (!audioBuffer) return;
+    const rect = el.waveWrap.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(0.999, (clientX - rect.left) / rect.width));
+    const sec = frac * audioBuffer.duration;
+    if (isPlaying) startPlayback(sec);
+    else {
+      pausedOffset = sec;
+      el.curTime.textContent = fmtTime(sec);
+      drawWave(frac);
+    }
+  }
+  el.waveWrap.addEventListener("pointerdown", (e) => {
+    if (!audioBuffer) return;
+    seeking = true;
+    seekAtClientX(e.clientX);
+  });
+  window.addEventListener("pointermove", (e) => { if (seeking) seekAtClientX(e.clientX); });
+  window.addEventListener("pointerup", () => { seeking = false; });
+
+  // Export WAV via OfflineAudioContext
+  el.btnExport.addEventListener("click", async () => {
+    if (!audioBuffer) return;
+    el.btnExport.disabled = true;
+    el.statusText.textContent = "효과를 입혀 WAV로 저장 중…";
+    showToast("파일 만드는 중… 잠시만 기다려 주세요");
+    try {
+      const rate = getEffectivePlaybackRate();
+      const tail = (state.revMix > 0 ? Math.min(4.5, state.revDecay * 0.7) : 0) +
+                   (state.echoMode !== "off" && state.echoMix > 0 ? Math.min(3.0, (state.echoTime / 1000) * 3) : 0) + 0.3;
+      const outLen = Math.ceil((audioBuffer.duration / rate + tail) * audioBuffer.sampleRate);
+      const off = new OfflineAudioContext(2, Math.max(1, outLen), audioBuffer.sampleRate);
+      const g = buildGraph(off, state, bypass);
+      const src = off.createBufferSource();
+      src.buffer = audioBuffer;
+      src.playbackRate.value = rate;
+      src.connect(g.input);
+      src.start(0);
+
+      const rendered = await off.startRendering();
+      const wavBlob = audioBufferToWav(rendered);
+      const url = URL.createObjectURL(wavBlob);
+      const tag = bypass ? "original" : (state.activePreset || "edited");
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${fileNameBase}_${tag}.wav`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      el.statusText.textContent = "WAV 저장 완료!";
+      showToast("WAV 파일이 저장됐어요!");
+    } catch (err) {
+      console.error(err);
+      el.statusText.textContent = "저장 중 오류가 났어요";
+      showToast("저장에 실패했어요. 곡 길이가 너무 길 수 있어요.");
+    } finally {
+      el.btnExport.disabled = false;
+    }
+  });
+
+  function audioBufferToWav(buffer) {
+    const numCh = buffer.numberOfChannels;
+    const sr = buffer.sampleRate;
+    const len = buffer.length;
+    const bytesPerSample = 2;
+    const dataSize = len * numCh * bytesPerSample;
+    const ab = new ArrayBuffer(44 + dataSize);
+    const v = new DataView(ab);
+    const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+
+    writeStr(0, "RIFF");
+    v.setUint32(4, 36 + dataSize, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true);
+    v.setUint16(22, numCh, true);
+    v.setUint32(24, sr, true);
+    v.setUint32(28, sr * numCh * bytesPerSample, true);
+    v.setUint16(32, numCh * bytesPerSample, true);
+    v.setUint16(34, 16, true);
+    writeStr(36, "data");
+    v.setUint32(40, dataSize, true);
+
+    const chans = [];
+    for (let c = 0; c < numCh; c++) chans.push(buffer.getChannelData(c));
+    let offset = 44;
+    for (let i = 0; i < len; i++) {
+      for (let c = 0; c < numCh; c++) {
+        const s = Math.max(-1, Math.min(1, chans[c][i]));
+        v.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        offset += 2;
+      }
+    }
+    return new Blob([ab], { type: "audio/wav" });
+  }
+
+  // Build preset & mode buttons
+  function renderButtons() {
+    el.presetStrip.innerHTML = "";
+    QUICK_PRESETS.forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset-chip" + (state.activePreset === p.id ? " active" : "");
+      b.textContent = p.label;
+      b.addEventListener("click", () => {
+        Object.assign(state, p.patch, { activePreset: p.id });
+        syncSlidersFromState();
+        applyLiveParams(true);
+        saveState();
+        renderButtons();
+        showToast(`${p.label} 적용됨`);
+      });
+      el.presetStrip.appendChild(b);
+    });
+
+    el.reverbModes.innerHTML = "";
+    REVERB_MODES.forEach((m) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "mode-btn" + (state.revMode === m.id ? " active" : "");
+      b.textContent = m.name;
+      b.addEventListener("click", () => {
+        state.revMode = m.id;
+        state.revDecay = m.decay;
+        state.revTone = m.tone;
+        if (state.revMix === 0) state.revMix = 38;
+        state.activePreset = "";
+        syncSlidersFromState();
+        applyLiveParams(false);
+        saveState();
+        renderButtons();
+      });
+      el.reverbModes.appendChild(b);
+    });
+
+    el.echoModes.innerHTML = "";
+    ECHO_MODES.forEach((m) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "mode-btn" + (state.echoMode === m.id ? " active" : "");
+      b.textContent = m.name;
+      b.addEventListener("click", () => {
+        state.echoMode = m.id;
+        state.echoMix = m.mix;
+        state.echoTime = m.time;
+        state.echoFb = m.fb;
+        state.activePreset = "";
+        syncSlidersFromState();
+        applyLiveParams(true);
+        saveState();
+        renderButtons();
+      });
+      el.echoModes.appendChild(b);
+    });
+
+    el.modeLinked.classList.toggle("active", state.pitchMode === "linked");
+    el.modeIndep.classList.toggle("active", state.pitchMode === "indep");
+    el.btnLoop.classList.toggle("active", state.loop);
+  }
+
+  function syncSlidersFromState() {
+    el.slSpeed.value = state.speed;
+    el.slPitch.value = state.pitch;
+    el.slRevMix.value = state.revMix;
+    el.slRevDecay.value = state.revDecay;
+    el.slRevTone.value = state.revTone;
+    el.slEchoMix.value = state.echoMix;
+    el.slEchoTime.value = state.echoTime;
+    el.slEchoFb.value = state.echoFb;
+    el.slVol.value = state.vol;
+    el.slBass.value = state.bass;
+    el.slTreble.value = state.treble;
+    updateReadouts();
+  }
+
+  function updateReadouts() {
+    const rate = getEffectivePlaybackRate();
+    el.valSpeed.textContent = Number(state.speed).toFixed(2) + "×";
+    const pSign = state.pitch > 0 ? "+" : "";
+    el.valPitch.textContent = `${pSign}${state.pitch} 반음`;
+    el.valRevMix.textContent = `${state.revMix}%`;
+    el.valRevDecay.textContent = `${Number(state.revDecay).toFixed(1)}s`;
+    el.valRevTone.textContent = `${state.revTone} Hz`;
+    el.valEchoMix.textContent = `${state.echoMix}%`;
+    el.valEchoTime.textContent = `${state.echoTime} ms`;
+    el.valEchoFb.textContent = `${state.echoFb}%`;
+    el.valVol.textContent = `${state.vol}%`;
+    const bSign = state.bass > 0 ? "+" : "";
+    const tSign = state.treble > 0 ? "+" : "";
+    el.valBass.textContent = `${bSign}${state.bass} dB`;
+    el.valTreble.textContent = `${tSign}${state.treble} dB`;
+
+    el.pitchHint.textContent = state.pitchMode === "linked"
+      ? "테이프 연동: 속도를 낮추면 목소리도 같이 낮고 몽환적으로 변해요."
+      : "피치 독립: 재생 속도는 그대로 두고 음높이만 바꿀 수 있어요.";
+
+    const pitchLabel = state.pitchMode === "indep" && Math.abs(state.pitch) >= 0.05
+      ? `피치 ${pSign}${state.pitch}반음`
+      : (Math.abs(rate - 1) < 0.01 ? "원본 피치" : (rate < 1 ? "Slowed" : "Speed Up"));
+    el.effInfo.textContent = bypass ? "원본 비교 중 (1.00×)" : `${rate.toFixed(2)}× · ${pitchLabel}`;
+  }
+
+  // Bind sliders
+  const sliderMap = [
+    ["slSpeed", "speed", parseFloat],
+    ["slPitch", "pitch", parseFloat],
+    ["slRevMix", "revMix", parseInt],
+    ["slRevDecay", "revDecay", parseFloat],
+    ["slRevTone", "revTone", parseInt],
+    ["slEchoMix", "echoMix", parseInt],
+    ["slEchoTime", "echoTime", parseInt],
+    ["slEchoFb", "echoFb", parseInt],
+    ["slVol", "vol", parseInt],
+    ["slBass", "bass", parseFloat],
+    ["slTreble", "treble", parseFloat]
+  ];
+  sliderMap.forEach(([id, key, parser]) => {
+    el[id].addEventListener("input", () => {
+      state[key] = parser(el[id].value);
+      if (key === "echoMix" && state.echoMix > 0 && state.echoMode === "off") {
+        state.echoMode = "classic";
+        renderButtons();
+      }
+      state.activePreset = "";
+      updateReadouts();
+      applyLiveParams(key === "echoMix" && state.echoMode === "classic");
+      saveState();
+      el.presetStrip.querySelectorAll(".preset-chip").forEach((c) => c.classList.remove("active"));
+    });
+  });
+
+  el.modeLinked.addEventListener("click", () => {
+    state.pitchMode = "linked";
+    renderButtons();
+    updateReadouts();
+    applyLiveParams(false);
+    saveState();
+  });
+  el.modeIndep.addEventListener("click", () => {
+    state.pitchMode = "indep";
+    renderButtons();
+    updateReadouts();
+    applyLiveParams(false);
+    saveState();
+  });
+
+  // Section reset buttons
+  document.querySelectorAll("[data-reset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const grp = btn.dataset.reset;
+      if (grp === "speed") { state.speed = 1.00; state.pitch = 0; state.pitchMode = "linked"; }
+      if (grp === "reverb") { state.revMode = "hall"; state.revMix = 0; state.revDecay = 2.6; state.revTone = 4800; }
+      if (grp === "echo") { state.echoMode = "off"; state.echoMix = 0; state.echoTime = 320; state.echoFb = 38; }
+      if (grp === "vol") { state.vol = 100; state.bass = 0; state.treble = 0; }
+      state.activePreset = "";
+      syncSlidersFromState();
+      renderButtons();
+      applyLiveParams(grp === "echo");
+      saveState();
+    });
+  });
+
+
+  // ================= ADVANCED: Automation, A-B Loop & 9 DJ FX =================
+  state.volPoints = Array.isArray(state.volPoints) ? state.volPoints : [];
+  state.abA = typeof state.abA === "number" ? state.abA : null;
+  state.abB = typeof state.abB === "number" ? state.abB : null;
+  state.abLoop = !!state.abLoop;
+  state.fxGate = !!state.fxGate;
+  state.fxRepeat = !!state.fxRepeat;
+  state.fxMuffle = !!state.fxMuffle;
+  state.fxRadio = !!state.fxRadio;
+  state.fxTremolo = !!state.fxTremolo;
+  state.fx8D = !!state.fx8D;
+  state.fxLofi = !!state.fxLofi;
+  state.fxDrive = !!state.fxDrive;
+  state.gateHz = state.gateHz || 8;
+  state.gateDepth = typeof state.gateDepth === "number" ? state.gateDepth : 85;
+  state.repMs = state.repMs || 180;
+  state.filterFreq = state.filterFreq || 680;
+
+  let waveMode = "seek"; // "seek" | "vol"
+  let draggingVolIdx = -1;
+  let repeatTimer = 0;
+  let repeatAnchor = 0;
+  let tapeStopActive = false;
+
+  const fxEl = {
+    wModeSeek: $("wModeSeek"),
+    wModeVol: $("wModeVol"),
+    btnSetA: $("btnSetA"),
+    btnSetB: $("btnSetB"),
+    btnABLoop: $("btnABLoop"),
+    btnClearVol: $("btnClearVol"),
+    padGate: $("padGate"),
+    padRepeat: $("padRepeat"),
+    padMuffle: $("padMuffle"),
+    padRadio: $("padRadio"),
+    padStop: $("padStop"),
+    padTremolo: $("padTremolo"),
+    pad8D: $("pad8D"),
+    padLofi: $("padLofi"),
+    padDrive: $("padDrive"),
+    slGateHz: $("slGateHz"),
+    slGateDepth: $("slGateDepth"),
+    slRepMs: $("slRepMs"),
+    slFilterFreq: $("slFilterFreq"),
+    valGateHz: $("valGateHz"),
+    valGateDepth: $("valGateDepth"),
+    valRepMs: $("valRepMs"),
+    valFilterFreq: $("valFilterFreq")
+  };
+
+  function makeDriveCurve(amount) {
+    const n = 256;
+    const curve = new Float32Array(n);
+    const k = amount;
+    for (let i = 0; i < n; i++) {
+      const x = (i * 2) / n - 1;
+      curve[i] = ((1 + k) * x) / (1 + k * Math.abs(x));
+    }
+    return curve;
+  }
+
+  function getVolAutoGainAt(frac) {
+    const pts = state.volPoints;
+    if (!pts || !pts.length) return 1.0;
+    const sorted = pts.slice().sort((a, b) => a.t - b.t);
+    if (frac <= sorted[0].t) return sorted[0].v;
+    if (frac >= sorted[sorted.length - 1].t) return sorted[sorted.length - 1].v;
+    for (let i = 0; i < sorted.length - 1; i++) {
+      const a = sorted[i], b = sorted[i + 1];
+      if (frac >= a.t && frac <= b.t) {
+        const u = (b.t - a.t) < 0.0001 ? 0 : (frac - a.t) / (b.t - a.t);
+        return a.v + (b.v - a.v) * u;
+      }
+    }
+    return 1.0;
+  }
+
+  // Wrap buildGraph to insert Underwater/Radio/Lo-Fi/Drive/8D/Gate/Tremolo FX chain!
+  const _origBuildGraph = buildGraph;
+  buildGraph = function(ctx, s, isBypass) {
+    const g = _origBuildGraph(ctx, s, isBypass);
+    // Insert FX stage between limiter input and masterGain by re-routing masterGain -> fxChain -> limiter
+    try { g.masterGain.disconnect(g.limiter); } catch (_) {}
+
+    const fxIn = g.masterGain;
+    // 1. Distortion / Drive
+    const drive = ctx.createWaveShaper();
+    drive.curve = (!isBypass && s.fxDrive) ? makeDriveCurve(16) : null;
+    drive.oversample = "2x";
+
+    // 2. Underwater (submerged lowpass + gentle LFO)
+    const uwFilter = ctx.createBiquadFilter();
+    uwFilter.type = "lowpass";
+    uwFilter.frequency.value = (!isBypass && s.fxMuffle) ? s.filterFreq : 20000;
+    uwFilter.Q.value = (!isBypass && s.fxMuffle) ? 4.5 : 0.7;
+
+    const uwLfo = ctx.createOscillator();
+    const uwLfoGain = ctx.createGain();
+    uwLfo.frequency.value = 0.55;
+    uwLfoGain.gain.value = (!isBypass && s.fxMuffle) ? Math.min(350, s.filterFreq * 0.35) : 0;
+    uwLfo.connect(uwLfoGain);
+    uwLfoGain.connect(uwFilter.frequency);
+    uwLfo.start();
+
+    // 3. Radio / Bandpass
+    const radioFilter = ctx.createBiquadFilter();
+    radioFilter.type = "highpass";
+    radioFilter.frequency.value = (!isBypass && s.fxRadio) ? Math.max(450, s.filterFreq * 0.9) : 20;
+    radioFilter.Q.value = (!isBypass && s.fxRadio) ? 2.4 : 0.5;
+
+    const radioTop = ctx.createBiquadFilter();
+    radioTop.type = "lowpass";
+    radioTop.frequency.value = (!isBypass && s.fxRadio) ? 3100 : 20000;
+
+    // 4. Lo-Fi vintage warmth
+    const lofiFilter = ctx.createBiquadFilter();
+    lofiFilter.type = "lowpass";
+    lofiFilter.frequency.value = (!isBypass && s.fxLofi) ? 2200 : 20000;
+    lofiFilter.Q.value = (!isBypass && s.fxLofi) ? 1.8 : 0.7;
+
+    // 5. 8D Auto-Pan
+    const pan8D = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+    const lfo8D = ctx.createOscillator();
+    const gain8D = ctx.createGain();
+    if (pan8D.pan) {
+      lfo8D.frequency.value = 0.22;
+      gain8D.gain.value = (!isBypass && s.fx8D) ? 0.92 : 0;
+      lfo8D.connect(gain8D);
+      gain8D.connect(pan8D.pan);
+      lfo8D.start();
+    }
+
+    // 6. Real-time Gate / Tremolo gain stage (driven smoothly in tick() AND offline!)
+    const autoGain = ctx.createGain();
+    autoGain.gain.value = 1.0;
+
+    const fxGateGain = ctx.createGain();
+    fxGateGain.gain.value = 1.0;
+
+    // If offline context, bake gate + tremolo + volume automation directly into AudioParam!
+    const isOffline = (typeof OfflineAudioContext !== "undefined") && (ctx instanceof OfflineAudioContext);
+    if (isOffline && !isBypass && audioBuffer) {
+      const rate = Math.max(0.35, s.pitchMode === "linked" ? s.speed * Math.pow(2, s.pitch / 12) : s.speed);
+      const outDur = audioBuffer.duration / rate;
+      // Volume automation
+      if (s.volPoints && s.volPoints.length) {
+        const steps = Math.min(200, Math.max(24, Math.ceil(outDur * 10)));
+        for (let i = 0; i <= steps; i++) {
+          const frac = i / steps;
+          autoGain.gain.setValueAtTime(getVolAutoGainAt(frac), frac * outDur);
+        }
+      }
+      // Gate / stutter offline
+      if (s.fxGate) {
+        const period = 1 / Math.max(1, s.gateHz);
+        const minG = Math.max(0.02, 1 - s.gateDepth / 100);
+        for (let tt = 0; tt < outDur; tt += period) {
+          fxGateGain.gain.setValueAtTime(1.0, tt);
+          fxGateGain.gain.setValueAtTime(minG, tt + period * 0.48);
+        }
+      } else if (s.fxTremolo) {
+        const lfoT = ctx.createOscillator();
+        const gT = ctx.createGain();
+        lfoT.frequency.value = 5.5;
+        gT.gain.value = 0.42;
+        lfoT.connect(gT);
+        gT.connect(fxGateGain.gain);
+        fxGateGain.gain.value = 0.58;
+        lfoT.start(0);
+      }
+    }
+
+    fxIn.connect(drive);
+    drive.connect(uwFilter);
+    uwFilter.connect(radioFilter);
+    radioFilter.connect(radioTop);
+    radioTop.connect(lofiFilter);
+    lofiFilter.connect(pan8D);
+    pan8D.connect(autoGain);
+    autoGain.connect(fxGateGain);
+    fxGateGain.connect(g.limiter);
+
+    g.drive = drive;
+    g.uwFilter = uwFilter;
+    g.uwLfoGain = uwLfoGain;
+    g.radioFilter = radioFilter;
+    g.radioTop = radioTop;
+    g.lofiFilter = lofiFilter;
+    g.gain8D = gain8D;
+    g.pan8D = pan8D;
+    g.autoGain = autoGain;
+    g.fxGateGain = fxGateGain;
+    const origDispose = g.dispose;
+    g.dispose = function() {
+      try { uwLfo.stop(); } catch (_) {}
+      try { lfo8D.stop(); } catch (_) {}
+      origDispose();
+    };
+    return g;
+  };
+
+  // Enhance applyLiveParams to update all new FX immediately!
+  const _origApply = applyLiveParams;
+  applyLiveParams = function(rebuild) {
+    _origApply(rebuild);
+    if (!nodes || !audioCtx) return;
+    const t = audioCtx.currentTime;
+    if (nodes.drive) nodes.drive.curve = (!bypass && state.fxDrive) ? makeDriveCurve(16) : null;
+    if (nodes.uwFilter) {
+      nodes.uwFilter.frequency.setTargetAtTime((!bypass && state.fxMuffle) ? state.filterFreq : 20000, t, 0.04);
+      nodes.uwFilter.Q.setTargetAtTime((!bypass && state.fxMuffle) ? 4.5 : 0.7, t, 0.04);
+    }
+    if (nodes.uwLfoGain) {
+      nodes.uwLfoGain.gain.setTargetAtTime((!bypass && state.fxMuffle) ? Math.min(350, state.filterFreq * 0.35) : 0, t, 0.04);
+    }
+    if (nodes.radioFilter) {
+      nodes.radioFilter.frequency.setTargetAtTime((!bypass && state.fxRadio) ? Math.max(450, state.filterFreq * 0.9) : 20, t, 0.04);
+      nodes.radioFilter.Q.setTargetAtTime((!bypass && state.fxRadio) ? 2.4 : 0.5, t, 0.04);
+    }
+    if (nodes.radioTop) nodes.radioTop.frequency.setTargetAtTime((!bypass && state.fxRadio) ? 3100 : 20000, t, 0.04);
+    if (nodes.lofiFilter) {
+      nodes.lofiFilter.frequency.setTargetAtTime((!bypass && state.fxLofi) ? 2200 : 20000, t, 0.04);
+      nodes.lofiFilter.Q.setTargetAtTime((!bypass && state.fxLofi) ? 1.8 : 0.7, t, 0.04);
+    }
+    if (nodes.gain8D) {
+      nodes.gain8D.gain.setTargetAtTime((!bypass && state.fx8D) ? 0.92 : 0, t, 0.05);
+    }
+  };
+
+  // Override drawWave to also draw A-B region & volume automation curve + dots!
+  const _origDrawWave = drawWave;
+  drawWave = function(progress = 0) {
+    _origDrawWave(progress);
+    const canvas = el.waveCanvas;
+    const rect = el.waveWrap.getBoundingClientRect();
+    const w = Math.max(100, Math.floor(rect.width));
+    const h = Math.max(60, Math.floor(rect.height));
+    const ctx = canvas.getContext("2d");
+
+    // Draw A-B loop highlight
+    if (state.abA !== null && state.abB !== null && state.abB > state.abA) {
+      const xA = state.abA * w;
+      const xB = state.abB * w;
+      ctx.fillStyle = state.abLoop ? "rgba(251,191,36,0.18)" : "rgba(251,191,36,0.08)";
+      ctx.fillRect(xA, 0, xB - xA, h);
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillRect(xA, 0, 2, h);
+      ctx.fillRect(xB - 2, 0, 2, h);
+    } else if (state.abA !== null) {
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillRect(state.abA * w, 0, 2, h);
+    }
+
+    // Draw volume automation curve (v: 0..2 mapped bottom..top)
+    const pts = state.volPoints || [];
+    if (pts.length) {
+      const sorted = pts.slice().sort((a, b) => a.t - b.t);
+      ctx.strokeStyle = "#34d399";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      const firstY = h - (sorted[0].v / 2) * (h - 14) - 7;
+      ctx.moveTo(0, firstY);
+      sorted.forEach((p) => {
+        ctx.lineTo(p.t * w, h - (p.v / 2) * (h - 14) - 7);
+      });
+      const lastY = h - (sorted[sorted.length - 1].v / 2) * (h - 14) - 7;
+      ctx.lineTo(w, lastY);
+      ctx.stroke();
+
+      sorted.forEach((p) => {
+        const px = p.t * w;
+        const py = h - (p.v / 2) * (h - 14) - 7;
+        ctx.fillStyle = "#34d399";
+        ctx.beginPath();
+        ctx.arc(px, py, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#0c0d11";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+    }
+  };
+
+  // Drive live volume automation + Gate + Tremolo + A-B loop every frame
+  const _origTick = tick;
+  tick = function() {
+    if (!isPlaying || !audioBuffer || !audioCtx) return;
+    const pos = getCurrentBufferPos();
+    const frac = Math.max(0, Math.min(1, pos / audioBuffer.duration));
+
+    // A-B loop bounce
+    if (state.abLoop && state.abA !== null && state.abB !== null && state.abB > state.abA + 0.01) {
+      if (frac >= state.abB) {
+        startPlayback(state.abA * audioBuffer.duration);
+        return;
+      }
+    }
+
+    // Live volume automation
+    if (nodes && nodes.autoGain) {
+      const vg = bypass ? 1.0 : getVolAutoGainAt(frac);
+      nodes.autoGain.gain.setTargetAtTime(vg, audioCtx.currentTime, 0.02);
+    }
+
+    // Live Gate / Stutter + Tremolo
+    if (nodes && nodes.fxGateGain) {
+      let fg = 1.0;
+      if (!bypass) {
+        if (state.fxGate) {
+          const phase = (audioCtx.currentTime * state.gateHz) % 1;
+          const depth = state.gateDepth / 100;
+          fg = phase < 0.48 ? 1.0 : Math.max(0.02, 1.0 - depth);
+        } else if (state.fxTremolo) {
+          fg = 0.58 + 0.42 * Math.sin(2 * Math.PI * 5.5 * audioCtx.currentTime);
+        }
+      }
+      nodes.fxGateGain.gain.setTargetAtTime(fg, audioCtx.currentTime, 0.008);
+    }
+
+    _origTick();
+  };
+
+  // Wave interaction for Volume Automation dots vs Seeking
+  el.waveWrap.addEventListener("pointerdown", (e) => {
+    if (!audioBuffer || waveMode !== "vol") return;
+    e.stopImmediatePropagation();
+    const rect = el.waveWrap.getBoundingClientRect();
+    const fx = Math.max(0.01, Math.min(0.99, (e.clientX - rect.left) / rect.width));
+    const fy = Math.max(0, Math.min(2.0, ((rect.height - (e.clientY - rect.top)) / rect.height) * 2.0));
+    // Hit test existing dot
+    let hit = -1;
+    for (let i = 0; i < state.volPoints.length; i++) {
+      const p = state.volPoints[i];
+      if (Math.abs(p.t - fx) < 0.045) { hit = i; break; }
+    }
+    if (hit >= 0) {
+      draggingVolIdx = hit;
+      state.volPoints[hit].v = Math.round(fy * 20) / 20;
+    } else {
+      state.volPoints.push({ t: fx, v: Math.round(fy * 20) / 20 });
+      draggingVolIdx = state.volPoints.length - 1;
+    }
+    saveState();
+    drawWave(isPlaying ? getCurrentBufferPos() / audioBuffer.duration : pausedOffset / audioBuffer.duration);
+  }, true);
+
+  window.addEventListener("pointermove", (e) => {
+    if (draggingVolIdx < 0 || !audioBuffer) return;
+    const rect = el.waveWrap.getBoundingClientRect();
+    const fx = Math.max(0.01, Math.min(0.99, (e.clientX - rect.left) / rect.width));
+    const fy = Math.max(0, Math.min(2.0, ((rect.height - (e.clientY - rect.top)) / rect.height) * 2.0));
+    state.volPoints[draggingVolIdx] = { t: fx, v: Math.round(fy * 20) / 20 };
+    saveState();
+    drawWave(isPlaying ? getCurrentBufferPos() / audioBuffer.duration : pausedOffset / audioBuffer.duration);
+  });
+  window.addEventListener("pointerup", () => { draggingVolIdx = -1; });
+
+  // Wave mode & A-B buttons
+  fxEl.wModeSeek.addEventListener("click", () => {
+    waveMode = "seek";
+    fxEl.wModeSeek.classList.add("active");
+    fxEl.wModeVol.classList.remove("active");
+  });
+  fxEl.wModeVol.addEventListener("click", () => {
+    waveMode = "vol";
+    fxEl.wModeVol.classList.add("active");
+    fxEl.wModeSeek.classList.remove("active");
+    showToast("파형 위를 탭해 볼륨 점을 찍고 위아래로 끌어 보세요!");
+  });
+  fxEl.btnSetA.addEventListener("click", () => {
+    if (!audioBuffer) return;
+    state.abA = getCurrentBufferPos() / audioBuffer.duration;
+    if (state.abB !== null && state.abB <= state.abA) state.abB = null;
+    saveState();
+    drawWave(getCurrentBufferPos() / audioBuffer.duration);
+    showToast(`A 지점: ${fmtTime(state.abA * audioBuffer.duration)}`);
+  });
+  fxEl.btnSetB.addEventListener("click", () => {
+    if (!audioBuffer) return;
+    const frac = getCurrentBufferPos() / audioBuffer.duration;
+    if (state.abA === null || frac <= state.abA) { showToast("먼저 A 지점을 B보다 앞에 찍어 주세요"); return; }
+    state.abB = frac;
+    state.abLoop = true;
+    fxEl.btnABLoop.classList.add("active");
+    saveState();
+    drawWave(frac);
+    showToast(`B 지점 설정! A-B 구간 반복 켜짐`);
+  });
+  fxEl.btnABLoop.addEventListener("click", () => {
+    if (state.abA === null || state.abB === null) { showToast("A 지점과 B 지점을 먼저 찍어 주세요"); return; }
+    state.abLoop = !state.abLoop;
+    fxEl.btnABLoop.classList.toggle("active", state.abLoop);
+    saveState();
+    drawWave(getCurrentBufferPos() / audioBuffer.duration);
+  });
+  fxEl.btnClearVol.addEventListener("click", () => {
+    state.volPoints = [];
+    saveState();
+    if (audioBuffer) drawWave(getCurrentBufferPos() / audioBuffer.duration);
+    showToast("구간 볼륨 점을 모두 지웠어요");
+  });
+
+  // FX Pad toggle helper
+  function syncFxUI() {
+    fxEl.padGate.classList.toggle("active", !!state.fxGate);
+    fxEl.padRepeat.classList.toggle("active", !!state.fxRepeat);
+    fxEl.padMuffle.classList.toggle("active", !!state.fxMuffle);
+    fxEl.padRadio.classList.toggle("active", !!state.fxRadio);
+    fxEl.padTremolo.classList.toggle("active", !!state.fxTremolo);
+    fxEl.pad8D.classList.toggle("active", !!state.fx8D);
+    fxEl.padLofi.classList.toggle("active", !!state.fxLofi);
+    fxEl.padDrive.classList.toggle("active", !!state.fxDrive);
+    fxEl.btnABLoop.classList.toggle("active", !!state.abLoop);
+    fxEl.slGateHz.value = state.gateHz;
+    fxEl.slGateDepth.value = state.gateDepth;
+    fxEl.slRepMs.value = state.repMs;
+    fxEl.slFilterFreq.value = state.filterFreq;
+    fxEl.valGateHz.textContent = `${state.gateHz} Hz`;
+    fxEl.valGateDepth.textContent = `${state.gateDepth}%`;
+    fxEl.valRepMs.textContent = `${state.repMs} ms`;
+    fxEl.valFilterFreq.textContent = `${state.filterFreq} Hz`;
+  }
+
+  function bindTogglePad(btn, key, msg) {
+    btn.addEventListener("click", () => {
+      state[key] = !state[key];
+      syncFxUI();
+      applyLiveParams(false);
+      saveState();
+      if (state[key] && msg) showToast(msg);
+    });
+  }
+  bindTogglePad(fxEl.padGate, "fxGate", "끊김(게이트) 켜짐!");
+  bindTogglePad(fxEl.padMuffle, "fxMuffle", "물속에 잠긴 느낌 켜짐 🌊");
+  bindTogglePad(fxEl.padRadio, "fxRadio", "라디오 필터 켜짐");
+  bindTogglePad(fxEl.padTremolo, "fxTremolo", "울렁임(트레몰로) 켜짐");
+  bindTogglePad(fxEl.pad8D, "fx8D", "8D 좌우 회전 켜짐 🎧");
+  bindTogglePad(fxEl.padLofi, "fxLofi", "로파이 빈티지 켜짐");
+  bindTogglePad(fxEl.padDrive, "fxDrive", "펀치 드라이브 켜짐");
+
+  // Beat Repeat (micro stutter loop!)
+  fxEl.padRepeat.addEventListener("click", () => {
+    state.fxRepeat = !state.fxRepeat;
+    clearInterval(repeatTimer);
+    if (state.fxRepeat && isPlaying && audioBuffer) {
+      repeatAnchor = getCurrentBufferPos();
+      repeatTimer = setInterval(() => {
+        if (!state.fxRepeat || !isPlaying) { clearInterval(repeatTimer); return; }
+        startPlayback(repeatAnchor);
+      }, Math.max(60, state.repMs));
+      showToast(`부분 반복 (${state.repMs}ms) 켜짐!`);
+    }
+    syncFxUI();
+  });
+
+  // Tape Stop momentary / toggle dive!
+  fxEl.padStop.addEventListener("click", () => {
+    if (!isPlaying || !sourceNode || !audioCtx || tapeStopActive) return;
+    tapeStopActive = true;
+    fxEl.padStop.classList.add("active");
+    const t = audioCtx.currentTime;
+    try {
+      sourceNode.playbackRate.cancelScheduledValues(t);
+      sourceNode.playbackRate.setValueAtTime(getEffectivePlaybackRate(), t);
+      sourceNode.playbackRate.exponentialRampToValueAtTime(0.05, t + 0.62);
+    } catch (_) {}
+    setTimeout(() => {
+      stopPlayback(true);
+      tapeStopActive = false;
+      fxEl.padStop.classList.remove("active");
+      el.statusText.textContent = "테이프 스톱 완료";
+    }, 660);
+  });
+
+  // FX Sliders
+  [["slGateHz", "gateHz", parseFloat], ["slGateDepth", "gateDepth", parseInt], ["slRepMs", "repMs", parseInt], ["slFilterFreq", "filterFreq", parseInt]].forEach(([id, key, fn]) => {
+    fxEl[id].addEventListener("input", () => {
+      state[key] = fn(fxEl[id].value);
+      syncFxUI();
+      applyLiveParams(false);
+      saveState();
+      if (key === "repMs" && state.fxRepeat && isPlaying) {
+        clearInterval(repeatTimer);
+        repeatTimer = setInterval(() => {
+          if (!state.fxRepeat || !isPlaying) { clearInterval(repeatTimer); return; }
+          startPlayback(repeatAnchor);
+        }, Math.max(60, state.repMs));
+      }
+    });
+  });
+
+  // Hook FX reset button
+  document.querySelectorAll("[data-reset="fx"]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.fxGate = false; state.fxRepeat = false; state.fxMuffle = false;
+      state.fxRadio = false; state.fxTremolo = false; state.fx8D = false;
+      state.fxLofi = false; state.fxDrive = false;
+      clearInterval(repeatTimer);
+      syncFxUI();
+      applyLiveParams(false);
+      saveState();
+      showToast("모든 FX가 꺼졌어요");
+    });
+  });
+
+  syncFxUI();
+  // =========================================================================
+
+
+  // ================= Built-in Synth SFX Soundboard =================
+  function playSfx(type) {
+    const ctx = ensureCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const dest = (nodes && nodes.masterGain) ? nodes.masterGain : ctx.destination;
+
+    if (type === "riser") {
+      const dur = 1.4;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(140, t);
+      osc.frequency.exponentialRampToValueAtTime(1400, t + dur);
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(300, t);
+      lp.frequency.exponentialRampToValueAtTime(4800, t + dur);
+      g.gain.setValueAtTime(0.01, t);
+      g.gain.exponentialRampToValueAtTime(0.32, t + dur * 0.88);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(lp); lp.connect(g); g.connect(dest);
+      osc.start(t); osc.stop(t + dur + 0.05);
+    } else if (type === "drop") {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(150, t);
+      osc.frequency.exponentialRampToValueAtTime(34, t + 0.65);
+      g.gain.setValueAtTime(0.85, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+      osc.connect(g); g.connect(dest);
+      osc.start(t); osc.stop(t + 0.95);
+    } else if (type === "sparkle") {
+      [1046.5, 1318.5, 1568, 2093].forEach((f, i) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(f, t + i * 0.06);
+        g.gain.setValueAtTime(0.22, t + i * 0.06);
+        g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.06 + 0.55);
+        osc.connect(g); g.connect(dest);
+        osc.start(t + i * 0.06); osc.stop(t + i * 0.06 + 0.6);
+      });
+    } else if (type === "glitch") {
+      const dur = 0.28;
+      const len = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        const held = i - (i % 48);
+        d[i] = (Math.sin(held * 0.19) > 0 ? 0.35 : -0.35) * ((i % 2400) < 1200 ? 1 : 0.15);
+      }
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const g = ctx.createGain(); g.gain.value = 0.4;
+      src.connect(g); g.connect(dest); src.start(t);
+    } else if (type === "bubble") {
+      [380, 520, 660].forEach((f, i) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        const st = t + i * 0.09;
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(f, st);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.9, st + 0.11);
+        g.gain.setValueAtTime(0.01, st);
+        g.gain.exponentialRampToValueAtTime(0.32, st + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, st + 0.15);
+        osc.connect(g); g.connect(dest);
+        osc.start(st); osc.stop(st + 0.17);
+      });
+    } else if (type === "snap") {
+      const len = Math.floor(ctx.sampleRate * 0.09);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.015));
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 2100; bp.Q.value = 1.6;
+      const g = ctx.createGain(); g.gain.value = 0.9;
+      src.connect(bp); bp.connect(g); g.connect(dest); src.start(t);
+    }
+  }
+  document.querySelectorAll("[data-sfx]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      playSfx(btn.dataset.sfx);
+      btn.classList.add("active");
+      setTimeout(() => btn.classList.remove("active"), 180);
+    });
+  });
+  // =================================================================
+
+
+  // ================= Merge / Crossfade 2nd Song =================
+  const audioFile2 = $("audioFile2");
+  audioFile2.addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const ctx = ensureCtx();
+    if (!ctx) return;
+
+    stopPlayback(false);
+    el.statusText.textContent = "두 번째 노래 이어붙이는 중…";
+    try {
+      const buf = await file.arrayBuffer();
+      const buf2 = await ctx.decodeAudioData(buf.slice(0));
+      if (!audioBuffer) {
+        audioBuffer = buf2;
+        fileNameBase = file.name.replace(/\.[^.]+$/, "") || "sound_lab_track";
+        el.trackName.textContent = file.name;
+      } else {
+        // Crossfade 1.2s seamlessly between Track 1 and Track 2!
+        const sr = audioBuffer.sampleRate;
+        const cfSec = Math.min(1.2, audioBuffer.duration * 0.25, buf2.duration * 0.25);
+        const cfLen = Math.floor(sr * cfSec);
+        const totalLen = audioBuffer.length + buf2.length - cfLen;
+        const merged = ctx.createBuffer(2, totalLen, sr);
+        for (let ch = 0; ch < 2; ch++) {
+          const out = merged.getChannelData(ch);
+          const a = audioBuffer.getChannelData(Math.min(ch, audioBuffer.numberOfChannels - 1));
+          const b = buf2.getChannelData(Math.min(ch, buf2.numberOfChannels - 1));
+          // Copy Track 1 before crossfade
+          const preLen = audioBuffer.length - cfLen;
+          for (let i = 0; i < preLen; i++) out[i] = a[i];
+          // Smooth equal-power crossfade region
+          for (let i = 0; i < cfLen; i++) {
+            const t = i / Math.max(1, cfLen - 1);
+            out[preLen + i] = a[preLen + i] * Math.cos(t * Math.PI * 0.5) + b[i] * Math.sin(t * Math.PI * 0.5);
+          }
+          // Copy remainder of Track 2
+          for (let i = cfLen; i < buf2.length; i++) out[preLen + i] = b[i];
+        }
+        audioBuffer = merged;
+        fileNameBase = fileNameBase + "_merged";
+        el.trackName.textContent = el.trackName.textContent + " + " + file.name;
+      }
+      wavePeaks = computePeaks(audioBuffer, 180);
+      pausedOffset = 0;
+      el.totTime.textContent = fmtTime(audioBuffer.duration);
+      el.curTime.textContent = fmtTime(0);
+      el.btnExport.disabled = false;
+      drawWave(0);
+      el.statusText.textContent = "2곡 이어붙이기 완료!";
+      showToast("두 곡을 자연스럽게 이어 붙였어요! 🎉");
+    } catch (err) {
+      console.error(err);
+      el.statusText.textContent = "2번째 곡을 읽지 못했어요";
+      showToast("지원되는 음원/영상 파일을 선택해 주세요.");
+    } finally {
+      audioFile2.value = "";
+    }
+  });
+  // ==============================================================
+
+  window.addEventListener("resize", () => {
+    if (audioBuffer) drawWave(getCurrentBufferPos() / audioBuffer.duration);
+  });
+
+  // Init
+  renderButtons();
+  syncSlidersFromState();
+})();
+</script>
+</body>
+</html>
